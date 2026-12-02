@@ -7,9 +7,10 @@
   <meta property="og:title" content="Ballistics Lab">
   <meta property="og:description" content="Интерактивный симулятор полёта тела под углом к горизонту.">
   <title>Ballistics Lab</title>
-  <link rel="stylesheet" href="style.css?v=5">
+  <script src="theme.js?v=6"></script>
+  <link rel="stylesheet" href="style.css?v=6">
   <script src="physics.js" defer></script>
-  <script src="app.js?v=5" defer></script>
+  <script src="app.js?v=6" defer></script>
 </head>
 <body>
   <div class="page">
@@ -21,7 +22,10 @@
         </svg>
         <span>Механика движения</span>
       </div>
-      <button class="model-link" data-formula="model">О модели <span aria-hidden="true">↗</span></button>
+      <div class="header-actions">
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Включить тёмную тему">Тёмная тема</button>
+        <button class="model-link" data-formula="model">О модели</button>
+      </div>
     </header>
 
     <main>

@@ -15,8 +15,7 @@ const fmt = (value) => Math.abs(value) >= 1e6 || (value !== 0 && Math.abs(value)
   ? scientific.format(value)
   : decimal.format(value);
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-const ink = "#336550";
-const copper = "#a74f31";
+let palette = {};
 let flight, path, comparison, baseline, view, pointer;
 let pinned = null;
 let hover = null;
@@ -53,7 +52,7 @@ const formulas = {
     ["A(t) = (1 − e⁻ᵏᵗ) / k"]],
   y: ["Вертикальная координата y", ["y(t) = h₀ + vᵧ₀t − gt²/2  без сопротивления"],
     ["y(t) = h₀ + vᵧ₀A(t) − g(t − A(t))/k  при k > 0"], ["A(t) = (1 − e⁻ᵏᵗ) / k"]],
-  vector: ["Радиус-вектор r⃗", "Вектор от начала координат до выбранной точки. На графике он показан рыжей линией.",
+  vector: ["Радиус-вектор r⃗", "Вектор от начала координат до выбранной точки. На графике он показан стрелкой от начала координат до выбранной точки.",
     ["r⃗(t) = (x(t), y(t))"], ["|r⃗(t)| = √(x(t)² + y(t)²)"]],
   range: ["Дальность L", "Горизонтальное расстояние от точки запуска до точки касания земли.", ["L = x(T)"]],
   peak: ["Максимальная высота H", "При vᵧ₀ ≤ 0 максимальная высота равна h₀. При vᵧ₀ > 0 вершина достигается в момент, когда vᵧ = 0.",
@@ -206,23 +205,23 @@ function drawGrid(area) {
   const tick = (value) => Math.abs(value) >= 1e5 || (value !== 0 && Math.abs(value) < 0.001)
     ? scientific.format(value) : tickDecimal.format(value);
   ctx.lineWidth = 1;
-  ctx.fillStyle = "#5e6a61";
+  ctx.fillStyle = palette.muted;
   ctx.font = "11px system-ui";
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   for (let i = Math.ceil(view.left / xStep); i <= Math.floor(view.right / xStep); i++) {
     const x = project(i * xStep, 0, area)[0];
-    line(x, area.y, x, bottom, i === 0 ? "#89988d" : "#e0e5da");
+    line(x, area.y, x, bottom, i === 0 ? palette.axis : palette.grid);
     ctx.fillText(tick(i * xStep), x, bottom + 5);
   }
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
   for (let i = Math.ceil(view.bottom / yStep); i <= Math.floor(view.top / yStep); i++) {
     const y = project(0, i * yStep, area)[1];
-    line(area.x, y, right, y, i === 0 ? "#89988d" : "#e0e5da");
+    line(area.x, y, right, y, i === 0 ? palette.axis : palette.grid);
     ctx.fillText(tick(i * yStep), area.x - 7, y);
   }
-  ctx.strokeStyle = "#d7dad0";
+  ctx.strokeStyle = palette.line;
   ctx.strokeRect(area.x, area.y, area.w, area.h);
   ctx.fillText("y, м", area.x, 10);
   ctx.fillText("x, м", right, height - 9);
@@ -255,36 +254,41 @@ function drawPoint(point, area) {
   const [x, y] = project(point.x, point.y, area);
   const [ox, oy] = project(0, 0, area);
   ctx.lineWidth = 1;
-  line(x, y, x, oy, "#a88b78", true);
-  line(x, y, ox, y, "#a88b78", true);
+  line(x, y, x, oy, palette.guide, true);
+  line(x, y, ox, y, palette.guide, true);
   ctx.lineWidth = 1.55;
-  line(ox, oy, x, y, copper);
+  line(ox, oy, x, y, palette.vector);
   const angle = Math.atan2(y - oy, x - ox);
   if (Math.hypot(x - ox, y - oy) > 14) {
     const tipX = x - 6 * Math.cos(angle);
     const tipY = y - 6 * Math.sin(angle);
     for (const side of [-0.45, 0.45]) {
-      line(tipX, tipY, tipX - 8 * Math.cos(angle + side), tipY - 8 * Math.sin(angle + side), copper);
+      line(tipX, tipY, tipX - 8 * Math.cos(angle + side), tipY - 8 * Math.sin(angle + side), palette.vector);
     }
   }
-  dot(x, y, 4.3, copper, "#fcfbf7");
+  dot(x, y, 4.3, palette.vector, palette.white);
   return [x, y];
 }
 function draw() {
   if (!flight || width < 85 || height < 80) return;
   ctx.setTransform(density, 0, 0, density, 0, 0);
   ctx.clearRect(0, 0, width, height);
+  const style = getComputedStyle(document.documentElement);
+  palette = Object.fromEntries(
+    ["accent", "vector", "muted", "axis", "grid", "line", "guide", "white", "comparison"]
+      .map((name) => [name, style.getPropertyValue("--" + name).trim()])
+  );
   const area = plotArea();
   drawGrid(area);
   ctx.save();
   ctx.beginPath();
   ctx.rect(area.x, area.y, area.w, area.h);
   ctx.clip();
-  if (comparison) strokePath(comparison, area, "#758378", true);
-  strokePath(path, area, ink, false);
+  if (comparison) strokePath(comparison, area, palette.comparison, true);
+  strokePath(path, area, palette.accent, false);
   for (const t of [0, flight.duration]) {
     const { x, y } = flight.position(t);
-    dot(...project(x, y, area), 3.2, "#fcfbf7", ink);
+    dot(...project(x, y, area), 3.2, palette.white, palette.accent);
   }
   const time = pinned ?? hover ?? flight.apexTime;
   const point = flight.position(time);
@@ -456,3 +460,22 @@ canvas.addEventListener("wheel", (event) => {
 
 rebuild();
 
+
+const themeToggle = byId("theme-toggle");
+function updateThemeButton() {
+  const dark = document.documentElement.dataset.theme === "dark";
+  themeToggle.textContent = dark ? "Светлая тема" : "Тёмная тема";
+  themeToggle.setAttribute("aria-label", dark ? "Включить светлую тему" : "Включить тёмную тему");
+}
+themeToggle.addEventListener("click", () => {
+  const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = theme;
+  try {
+    localStorage.setItem("ballistics-theme", theme);
+  } catch {
+    // Switching themes remains available without persistent storage.
+  }
+  updateThemeButton();
+  draw();
+});
+updateThemeButton();
