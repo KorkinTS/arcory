@@ -7,9 +7,9 @@
   <meta property="og:title" content="Ballistics Lab">
   <meta property="og:description" content="Интерактивный симулятор полёта тела под углом к горизонту.">
   <title>Ballistics Lab</title>
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
   <script src="physics.js" defer></script>
-  <script src="app.js?v=2" defer></script>
+  <script src="app.js?v=3" defer></script>
 </head>
 <body>
   <div class="page">
@@ -21,7 +21,7 @@
         </svg>
         <span>Механика движения</span>
       </div>
-      <button class="model-link" data-formula="model">О модели <span aria-hidden="true">↗</span></button>
+      <button class="model-link" data-formula="model">О модели</button>
     </header>
 
     <main>
@@ -64,8 +64,8 @@
                 <button type="button" data-formula="drag" class="help" aria-label="Формула сопротивления воздуха">?</button>
               </div>
               <div id="drag-settings" hidden>
-                <div class="field-head"><button type="button" class="formula-label" data-formula="drag">Коэффициент <i>k</i></button><div class="number"><input id="coefficient" aria-label="Коэффициент сопротивления в обратных секундах" type="number" min="0" max="10" step="any" value="0.15"><span>с⁻¹</span></div></div>
-                <p>Линейное сопротивление, пропорциональное скорости.</p>
+                <div class="field-head"><button type="button" class="formula-label" data-formula="coefficient">Коэффициент <i>k</i></button><div class="number"><input id="coefficient" aria-describedby="coefficient-hint" aria-label="Коэффициент сопротивления в обратных секундах" type="number" min="0" max="10" step="any" value="0.15"><span>с⁻¹</span></div></div>
+                <p id="coefficient-hint">k определяет, насколько сильно воздух тормозит тело. Чем больше k, тем быстрее уменьшается скорость. При k = 0 сопротивление отсутствует.</p>
               </div>
             </div>
           </form>

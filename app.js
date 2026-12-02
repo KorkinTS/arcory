@@ -15,7 +15,7 @@ const fmt = (value) => Math.abs(value) >= 1e6 || (value !== 0 && Math.abs(value)
   ? scientific.format(value)
   : decimal.format(value);
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-const ink = "#336550";
+const ink = "#0071e3";
 const copper = "#a74f31";
 let flight, path, comparison, baseline, view, pointer;
 let pinned = null;
@@ -37,7 +37,15 @@ const formulas = {
   gravity: ["Ускорение свободного падения g", "Положительный модуль ускорения, направленного вниз.",
     ["aᵧ = −g  без сопротивления"], ["aᵧ = −g − kvᵧ  с сопротивлением"]],
   drag: ["Сопротивление воздуха", "В линейной модели сила направлена против скорости, а её величина растёт пропорционально скорости. k — коэффициент сопротивления на единицу массы в с⁻¹.",
-    ["F⃗ = −mk v⃗"], ["aₓ = −kvₓ,  aᵧ = −g − kvᵧ"]],
+    ["F⃗ = −mk v⃗"], ["aₓ = −kvₓ,  aᵧ = −g − kvᵧ"], "Чем больше k, тем сильнее торможение при той же скорости. При k = 0 сопротивление отсутствует. Нажмите на «Коэффициент k» в условиях запуска, чтобы увидеть объяснение и пример."],
+  coefficient: ["Коэффициент сопротивления k",
+    "k показывает, какое ускорение торможения создаёт воздух при данной скорости. В этой линейной модели a = kv по модулю, а направление ускорения противоположно скорости.",
+    ["k = b / m,  F⃗ = −b v⃗ = −mk v⃗"],
+    "b — коэффициент силы сопротивления в кг/с, m — масса тела в кг. Поэтому k измеряется в с⁻¹ и учитывает свойства тела и среды вместе с массой.",
+    "Например, при k = 0,15 с⁻¹ и скорости 20 м/с модуль ускорения от сопротивления равен 3 м/с². Ускорение свободного падения учитывается отдельно.",
+    "Чем больше k, тем сильнее торможение при той же скорости. При k = 0 модель совпадает с полётом без сопротивления.",
+    ["vₓ(t) = vₓ₀ e⁻ᵏᵗ,  τ = 1/k  при k > 0"],
+    "За время τ горизонтальная скорость уменьшается в e ≈ 2,72 раза. Здесь используется учебная модель с постоянным k."],
   time: ["Время t", "Время отсчитывается от запуска. Если известны координата x и ненулевая горизонтальная скорость vₓ₀, его можно выразить через x.",
     ["t = x / vₓ₀  без сопротивления"], ["t = −ln(1 − kx/vₓ₀) / k  при k > 0"],
     "При вертикальном полёте одной координате y могут соответствовать два момента времени."],
@@ -198,23 +206,23 @@ function drawGrid(area) {
   const tick = (value) => Math.abs(value) >= 1e5 || (value !== 0 && Math.abs(value) < 0.001)
     ? scientific.format(value) : tickDecimal.format(value);
   ctx.lineWidth = 1;
-  ctx.fillStyle = "#5e6a61";
+  ctx.fillStyle = "#6e6e73";
   ctx.font = "11px system-ui";
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   for (let i = Math.ceil(view.left / xStep); i <= Math.floor(view.right / xStep); i++) {
     const x = project(i * xStep, 0, area)[0];
-    line(x, area.y, x, bottom, i === 0 ? "#89988d" : "#e0e5da");
+    line(x, area.y, x, bottom, i === 0 ? "#86868b" : "#e8e8ed");
     ctx.fillText(tick(i * xStep), x, bottom + 5);
   }
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
   for (let i = Math.ceil(view.bottom / yStep); i <= Math.floor(view.top / yStep); i++) {
     const y = project(0, i * yStep, area)[1];
-    line(area.x, y, right, y, i === 0 ? "#89988d" : "#e0e5da");
+    line(area.x, y, right, y, i === 0 ? "#86868b" : "#e8e8ed");
     ctx.fillText(tick(i * yStep), area.x - 7, y);
   }
-  ctx.strokeStyle = "#d7dad0";
+  ctx.strokeStyle = "#d2d2d7";
   ctx.strokeRect(area.x, area.y, area.w, area.h);
   ctx.fillText("y, м", area.x, 10);
   ctx.fillText("x, м", right, height - 9);
@@ -259,7 +267,7 @@ function drawPoint(point, area) {
       line(tipX, tipY, tipX - 8 * Math.cos(angle + side), tipY - 8 * Math.sin(angle + side), copper);
     }
   }
-  dot(x, y, 4.3, copper, "#fcfbf7");
+  dot(x, y, 4.3, copper, "#ffffff");
   return [x, y];
 }
 function draw() {
@@ -272,11 +280,11 @@ function draw() {
   ctx.beginPath();
   ctx.rect(area.x, area.y, area.w, area.h);
   ctx.clip();
-  if (comparison) strokePath(comparison, area, "#758378", true);
+  if (comparison) strokePath(comparison, area, "#86868b", true);
   strokePath(path, area, ink, false);
   for (const t of [0, flight.duration]) {
     const { x, y } = flight.position(t);
-    dot(...project(x, y, area), 3.2, "#fcfbf7", ink);
+    dot(...project(x, y, area), 3.2, "#ffffff", ink);
   }
   const time = pinned ?? hover ?? flight.apexTime;
   const point = flight.position(time);
