@@ -7,9 +7,9 @@
   <meta property="og:title" content="Ballistics Lab">
   <meta property="og:description" content="Интерактивный симулятор полёта тела под углом к горизонту.">
   <title>Ballistics Lab</title>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
   <script src="physics.js" defer></script>
-  <script src="app.js?v=3" defer></script>
+  <script src="app.js?v=4" defer></script>
 </head>
 <body>
   <div class="page">
@@ -19,14 +19,20 @@
           <path d="M3 3v18h18M5 17C9 4 16 4 21 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
           <circle cx="15" cy="8" r="2.1" fill="currentColor"/>
         </svg>
-        <span>Механика движения</span>
+        <span lang="en">Ballistics Lab</span>
       </div>
-      <button class="model-link" data-formula="model">О модели</button>
+      <nav class="navigation" aria-label="Навигация по лаборатории">
+        <a href="#settings-title">Условия запуска</a>
+        <a href="#chart-title">График полёта</a>
+        <a href="#summary-title">Итоги полёта</a>
+        <button data-formula="drag">Сопротивление воздуха</button>
+        <button data-formula="model">О модели</button>
+      </nav>
     </header>
 
     <main>
       <section class="intro">
-        <h1 lang="en">Ballistics Lab</h1>
+        <h1>Исследуйте движение.</h1>
         <p>Как угол, скорость и гравитация меняют полёт тела</p>
       </section>
 

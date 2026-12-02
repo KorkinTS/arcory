@@ -15,8 +15,8 @@ const fmt = (value) => Math.abs(value) >= 1e6 || (value !== 0 && Math.abs(value)
   ? scientific.format(value)
   : decimal.format(value);
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-const ink = "#0071e3";
-const copper = "#a74f31";
+const ink = "#0f1419";
+const copper = "#657786";
 let flight, path, comparison, baseline, view, pointer;
 let pinned = null;
 let hover = null;
@@ -53,7 +53,7 @@ const formulas = {
     ["A(t) = (1 − e⁻ᵏᵗ) / k"]],
   y: ["Вертикальная координата y", ["y(t) = h₀ + vᵧ₀t − gt²/2  без сопротивления"],
     ["y(t) = h₀ + vᵧ₀A(t) − g(t − A(t))/k  при k > 0"], ["A(t) = (1 − e⁻ᵏᵗ) / k"]],
-  vector: ["Радиус-вектор r⃗", "Вектор от начала координат до выбранной точки. На графике он показан рыжей линией.",
+  vector: ["Радиус-вектор r⃗", "Вектор от начала координат до выбранной точки. На графике он показан серой линией.",
     ["r⃗(t) = (x(t), y(t))"], ["|r⃗(t)| = √(x(t)² + y(t)²)"]],
   range: ["Дальность L", "Горизонтальное расстояние от точки запуска до точки касания земли.", ["L = x(T)"]],
   peak: ["Максимальная высота H", "При vᵧ₀ ≤ 0 максимальная высота равна h₀. При vᵧ₀ > 0 вершина достигается в момент, когда vᵧ = 0.",
