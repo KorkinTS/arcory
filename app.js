@@ -15,8 +15,8 @@ const fmt = (value) => Math.abs(value) >= 1e6 || (value !== 0 && Math.abs(value)
   ? scientific.format(value)
   : decimal.format(value);
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-const ink = "#0f1419";
-const copper = "#657786";
+const ink = "#336550";
+const copper = "#a74f31";
 let flight, path, comparison, baseline, view, pointer;
 let pinned = null;
 let hover = null;
@@ -53,7 +53,7 @@ const formulas = {
     ["A(t) = (1 − e⁻ᵏᵗ) / k"]],
   y: ["Вертикальная координата y", ["y(t) = h₀ + vᵧ₀t − gt²/2  без сопротивления"],
     ["y(t) = h₀ + vᵧ₀A(t) − g(t − A(t))/k  при k > 0"], ["A(t) = (1 − e⁻ᵏᵗ) / k"]],
-  vector: ["Радиус-вектор r⃗", "Вектор от начала координат до выбранной точки. На графике он показан серой линией.",
+  vector: ["Радиус-вектор r⃗", "Вектор от начала координат до выбранной точки. На графике он показан рыжей линией.",
     ["r⃗(t) = (x(t), y(t))"], ["|r⃗(t)| = √(x(t)² + y(t)²)"]],
   range: ["Дальность L", "Горизонтальное расстояние от точки запуска до точки касания земли.", ["L = x(T)"]],
   peak: ["Максимальная высота H", "При vᵧ₀ ≤ 0 максимальная высота равна h₀. При vᵧ₀ > 0 вершина достигается в момент, когда vᵧ = 0.",
@@ -206,23 +206,23 @@ function drawGrid(area) {
   const tick = (value) => Math.abs(value) >= 1e5 || (value !== 0 && Math.abs(value) < 0.001)
     ? scientific.format(value) : tickDecimal.format(value);
   ctx.lineWidth = 1;
-  ctx.fillStyle = "#6e6e73";
+  ctx.fillStyle = "#5e6a61";
   ctx.font = "11px system-ui";
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   for (let i = Math.ceil(view.left / xStep); i <= Math.floor(view.right / xStep); i++) {
     const x = project(i * xStep, 0, area)[0];
-    line(x, area.y, x, bottom, i === 0 ? "#86868b" : "#e8e8ed");
+    line(x, area.y, x, bottom, i === 0 ? "#89988d" : "#e0e5da");
     ctx.fillText(tick(i * xStep), x, bottom + 5);
   }
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
   for (let i = Math.ceil(view.bottom / yStep); i <= Math.floor(view.top / yStep); i++) {
     const y = project(0, i * yStep, area)[1];
-    line(area.x, y, right, y, i === 0 ? "#86868b" : "#e8e8ed");
+    line(area.x, y, right, y, i === 0 ? "#89988d" : "#e0e5da");
     ctx.fillText(tick(i * yStep), area.x - 7, y);
   }
-  ctx.strokeStyle = "#d2d2d7";
+  ctx.strokeStyle = "#d7dad0";
   ctx.strokeRect(area.x, area.y, area.w, area.h);
   ctx.fillText("y, м", area.x, 10);
   ctx.fillText("x, м", right, height - 9);
@@ -267,7 +267,7 @@ function drawPoint(point, area) {
       line(tipX, tipY, tipX - 8 * Math.cos(angle + side), tipY - 8 * Math.sin(angle + side), copper);
     }
   }
-  dot(x, y, 4.3, copper, "#ffffff");
+  dot(x, y, 4.3, copper, "#fcfbf7");
   return [x, y];
 }
 function draw() {
@@ -280,11 +280,11 @@ function draw() {
   ctx.beginPath();
   ctx.rect(area.x, area.y, area.w, area.h);
   ctx.clip();
-  if (comparison) strokePath(comparison, area, "#86868b", true);
+  if (comparison) strokePath(comparison, area, "#758378", true);
   strokePath(path, area, ink, false);
   for (const t of [0, flight.duration]) {
     const { x, y } = flight.position(t);
-    dot(...project(x, y, area), 3.2, "#ffffff", ink);
+    dot(...project(x, y, area), 3.2, "#fcfbf7", ink);
   }
   const time = pinned ?? hover ?? flight.apexTime;
   const point = flight.position(time);
