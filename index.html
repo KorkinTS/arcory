@@ -8,9 +8,9 @@
   <meta property="og:description" content="Интерактивный симулятор полёта тела под углом к горизонту.">
   <title>Arcory</title>
   <script src="theme.js?v=6"></script>
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
   <script src="physics.js" defer></script>
-  <script src="app.js?v=9" defer></script>
+  <script src="app.js?v=12" defer></script>
 </head>
 <body>
   <div class="page" id="top">
@@ -81,13 +81,16 @@
           </form>
         </aside>
 
-        <section class="chart" aria-labelledby="chart-title">
+        <section class="chart" id="chart" aria-labelledby="chart-title">
           <header class="chart-header">
             <div><h2 id="chart-title">График полёта</h2><div class="legend"><span class="sample"></span> Траектория <span id="comparison-legend" hidden><span class="sample dashed"></span> Без сопротивления</span></div></div>
-            <div class="tools" role="group" aria-label="Масштаб графика">
-              <button type="button" id="zoom-out" aria-label="Уменьшить масштаб" title="Уменьшить масштаб">−</button>
-              <button type="button" id="zoom-in" aria-label="Увеличить масштаб" title="Увеличить масштаб">+</button>
-              <button type="button" id="fit" aria-label="Вместить траекторию" title="Вместить траекторию">⤢</button>
+            <div class="chart-actions">
+              <div class="tools" role="group" aria-label="Масштаб графика">
+                <button type="button" id="zoom-out" aria-label="Уменьшить масштаб" title="Уменьшить масштаб">−</button>
+                <button type="button" id="zoom-in" aria-label="Увеличить масштаб" title="Увеличить масштаб">+</button>
+                <button type="button" id="fit" aria-label="Вместить траекторию" title="Вместить траекторию">⤢</button>
+              </div>
+              <button type="button" id="fullscreen-toggle" class="fullscreen-toggle">На весь экран</button>
             </div>
           </header>
           <div class="replay" role="group" aria-label="Воспроизведение полёта">
@@ -124,6 +127,8 @@
       <a href="#top">Наверх</a>
     </footer>
   </div>
+
+  <dialog id="chart-fullscreen" aria-label="График на весь экран"></dialog>
 
   <dialog id="formula-dialog" aria-labelledby="formula-title">
     <div class="dialog-head"><h2 id="formula-title"></h2><form method="dialog"><button aria-label="Закрыть формулу">×</button></form></div>

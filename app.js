@@ -4,6 +4,9 @@ const byId = (id) => document.getElementById(id);
 const defaults = { angle: 45, speed: 24, height: 4, gravity: 9.81, coefficient: 0.15 };
 const settings = { ...defaults };
 const canvas = byId("canvas");
+const chart = byId("chart");
+const fullscreenDialog = byId("chart-fullscreen");
+const fullscreenToggle = byId("fullscreen-toggle");
 const ctx = canvas.getContext("2d");
 const tooltip = byId("tooltip");
 const drag = byId("drag");
@@ -443,6 +446,7 @@ byId("unpin").addEventListener("click", () => {
   unpin();
 });
 canvas.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && (document.fullscreenElement === chart || fullscreenDialog.open)) return;
   if (!["Escape", "Enter", " ", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
   const active = replayTime ?? pinned ?? hover ?? flight.apexTime;
   stopReplay();
@@ -458,6 +462,42 @@ canvas.addEventListener("keydown", (event) => {
   } else return;
   event.preventDefault();
   draw();
+});
+
+function updateFullscreenButton() {
+  const expanded = document.fullscreenElement === chart || fullscreenDialog.open;
+  fullscreenToggle.textContent = expanded ? "Свернуть график" : "На весь экран";
+}
+
+fullscreenToggle.addEventListener("click", async () => {
+  if (document.fullscreenElement === chart) {
+    await document.exitFullscreen();
+    return;
+  }
+  if (fullscreenDialog.open) {
+    fullscreenDialog.close();
+    return;
+  }
+
+  if (document.fullscreenEnabled && typeof chart.requestFullscreen === "function") {
+    try {
+      await chart.requestFullscreen();
+      return;
+    } catch {
+      // Use the full-window layout when the browser denies fullscreen.
+    }
+  }
+
+  fullscreenDialog.append(chart);
+  fullscreenDialog.showModal();
+  fullscreenToggle.focus({ preventScroll: true });
+  updateFullscreenButton();
+});
+document.addEventListener("fullscreenchange", updateFullscreenButton);
+fullscreenDialog.addEventListener("close", () => {
+  document.querySelector(".workspace").append(chart);
+  updateFullscreenButton();
+  fullscreenToggle.focus({ preventScroll: true });
 });
 
 function zoom(factor, x = 0.5, y = 0.5) {
