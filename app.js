@@ -234,8 +234,10 @@ function setSectionExpanded(toggle, expanded) {
   const section = byId(toggle.getAttribute("aria-controls"));
   section.hidden = !expanded;
   const action = expanded ? "Свернуть" : "Развернуть";
-  toggle.textContent = action;
-  toggle.setAttribute("aria-label", action + " " + toggle.dataset.section);
+  const label = action + " " + toggle.dataset.section;
+  toggle.textContent = expanded ? "↑" : "↓";
+  toggle.setAttribute("aria-label", label);
+  toggle.title = label;
   toggle.setAttribute("aria-expanded", String(expanded));
   if (section === chartBody && !expanded) stopReplay();
 }
@@ -565,12 +567,12 @@ fullscreenDialog.addEventListener("close", () => {
 });
 
 function currentZoom() {
-  return 100 * (baseline.right - baseline.left) / (view.right - view.left);
+  return (baseline.right - baseline.left) / (view.right - view.left);
 }
 
 function syncZoomLevel() {
   zoomEdited = false;
-  zoomLevel.value = Math.round(currentZoom() * 10) / 10;
+  zoomLevel.value = Math.round(currentZoom() * 1000) / 1000;
 }
 
 function zoom(factor, x = 0.5, y = 0.5) {

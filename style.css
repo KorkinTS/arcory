@@ -237,7 +237,7 @@ input[type=range] { display: block; width: 100%; margin: 9px 0 0; }
 }
 html:has(#chart-fullscreen[open]) { overflow: hidden; }
 .section-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
-.section-toggle { min-height: 31px; }
+.section-toggle { width: 36px; padding: 0; font-size: 19px; }
 .workspace:has(#settings-form[hidden]) { grid-template-columns: minmax(0, 1fr); }
 .workspace:has(#settings-form[hidden]) .settings { border-right: 0; }
 .chart:has(.chart-body[hidden]) .tools { display: none; }
