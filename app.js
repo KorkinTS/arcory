@@ -7,6 +7,8 @@ const canvas = byId("canvas");
 const chart = byId("chart");
 const fullscreenDialog = byId("chart-fullscreen");
 const fullscreenToggle = byId("fullscreen-toggle");
+const chartBody = byId("chart-body");
+const previewDuration = byId("preview-duration");
 const ctx = canvas.getContext("2d");
 const tooltip = byId("tooltip");
 const drag = byId("drag");
@@ -23,7 +25,8 @@ const scrubber = byId("flight-scrubber");
 let replayTime = null;
 let replayFrame = null;
 let palette = readPalette();
-let flight, path, comparison, baseline, view, pointer;
+let flight, path, comparison, baseline, view, pointer, graphEnd, initialPointTime;
+let previewSeconds = Number(previewDuration.value);
 let pinned = null;
 let hover = null;
 let customGravity = false;
@@ -40,8 +43,8 @@ const formulas = {
   speed: ["Начальная скорость v₀", "Модуль скорости в момент запуска.",
     ["vₓ₀ = v₀ cos α,  vᵧ₀ = v₀ sin α"], ["v₀ = √(vₓ₀² + vᵧ₀²)"]],
   height: ["Начальная высота h₀", "Координата y в момент запуска. Уровень земли соответствует y = 0.", ["h₀ = y(0)"]],
-  gravity: ["Ускорение свободного падения g", "Положительный модуль ускорения, направленного вниз.",
-    ["aᵧ = −g  без сопротивления"], ["aᵧ = −g − kvᵧ  с сопротивлением"]],
+  gravity: ["Ускорение свободного падения g", "Модуль ускорения, направленного вниз. При g = 0 гравитация выключена.",
+    ["aᵧ = −g  без сопротивления"], ["aᵧ = −g − kvᵧ  с сопротивлением"], "При g = 0 без сопротивления скорость постоянна. Если сопротивление включено, скорость уменьшается, сохраняя направление."],
   drag: ["Сопротивление воздуха", "В линейной модели сила направлена против скорости, а её величина растёт пропорционально скорости. k — коэффициент сопротивления на единицу массы в с⁻¹.",
     ["F⃗ = −mk v⃗"], ["aₓ = −kvₓ,  aᵧ = −g − kvᵧ"], "Чем больше k, тем сильнее торможение при той же скорости. При k = 0 сопротивление отсутствует. Нажмите на «Коэффициент k» в условиях запуска, чтобы увидеть объяснение и пример."],
   coefficient: ["Коэффициент сопротивления k",
@@ -62,11 +65,14 @@ const formulas = {
   vector: ["Радиус-вектор r⃗", "Вектор от начала координат до выбранной точки. На графике он показан стрелкой от начала координат до выбранной точки.",
     ["r⃗(t) = (x(t), y(t))"], ["|r⃗(t)| = √(x(t)² + y(t)²)"]],
   range: ["Дальность L", "Горизонтальное расстояние от точки запуска до точки касания земли.", ["L = x(T)"]],
-  peak: ["Максимальная высота H", "При vᵧ₀ ≤ 0 максимальная высота равна h₀. При vᵧ₀ > 0 вершина достигается в момент, когда vᵧ = 0.",
-    ["H = y(tₘₐₓ)"], ["tₘₐₓ = vᵧ₀/g  без сопротивления"], ["tₘₐₓ = ln(1 + kvᵧ₀/g)/k  при k > 0"]],
+  peak: ["Максимальная высота H", "При vᵧ₀ ≤ 0 максимальная высота равна h₀. При g > 0 и vᵧ₀ > 0 вершина достигается в момент, когда vᵧ = 0.",
+    ["H = y(tₘₐₓ)"], ["tₘₐₓ = vᵧ₀/g  при g > 0 и k = 0"], ["tₘₐₓ = ln(1 + kvᵧ₀/g)/k  при g > 0 и k > 0"],
+    "При g = 0 и vᵧ₀ > 0 высота растёт. Без сопротивления она растёт неограниченно, а при k > 0 приближается к h₀ + vᵧ₀/k."],
   duration: ["Время полёта T", "При старте с земли без движения вверх T = 0. В остальных случаях T — момент касания земли на спуске.",
-    ["T = (vᵧ₀ + √(vᵧ₀² + 2gh₀)) / g  без сопротивления"],
-    "При k > 0 время находится численно из y(T) = 0 на нисходящей части траектории."],
+    ["T = (vᵧ₀ + √(vᵧ₀² + 2gh₀)) / g  при g > 0 и k = 0"],
+    "При g > 0 и k > 0 время находится численно из y(T) = 0 на нисходящей части траектории.",
+    "При g = 0 с высоты можно достичь земли только при vᵧ₀ < 0. Если k > 0, предельное расстояние вниз |vᵧ₀|/k должно превышать h₀.",
+    ["T = h₀ / |vᵧ₀|  при g = 0 и k = 0"], ["T = −ln(1 − kh₀ / |vᵧ₀|) / k  при g = 0 и k > 0"]],
 };
 
 function renderFormulaText(text) {
@@ -100,12 +106,12 @@ dialog.addEventListener("click", (event) => {
       event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
 });
 
-function samples(model, k) {
-  const times = [model.apexTime, model.duration];
-  const span = k * model.duration;
+function samples(model, k, end) {
+  const times = [Math.min(model.apexTime, end), end];
+  const span = k * end;
   for (let i = 0; i < 420; i++) {
     const proportion = i / 420;
-    times.push(model.duration * proportion);
+    times.push(end * proportion);
     if (span > 12 && k > 0) times.push(Math.expm1(Math.log1p(span) * proportion) / k);
   }
   return times.sort((a, b) => a - b).map(model.position);
@@ -125,22 +131,40 @@ function rebuild() {
   replayTime = null;
   const k = drag.checked ? settings.coefficient : 0;
   flight = solveFlight({ ...settings, coefficient: k });
-  path = samples(flight, k);
+  const lands = Number.isFinite(flight.duration);
+  const previewOnly = !lands || (settings.gravity === 0 && flight.duration > Number(previewDuration.max));
+  graphEnd = previewOnly ? previewSeconds : flight.duration;
+  initialPointTime = Number.isFinite(flight.apexTime) ? Math.min(flight.apexTime, graphEnd) : 0;
+  path = samples(flight, k, graphEnd);
   const ideal = k > 0 ? solveFlight({ ...settings, coefficient: 0 }) : flight;
-  comparison = k > 0 ? samples(ideal, 0) : null;
-  const maxX = Math.max(flight.range, ideal.range);
-  const maxY = Math.max(flight.peak, ideal.peak);
-  const xSpan = maxX > 0 ? maxX : maxY || 10;
-  const ySpan = maxY > 0 ? maxY : maxX * 0.4 || 10;
+  const idealEnd = previewOnly ? Math.min(ideal.duration, graphEnd) : ideal.duration;
+  comparison = k > 0 ? samples(ideal, 0, idealEnd) : null;
+  const maxX = Math.max(flight.position(graphEnd).x, ideal.position(idealEnd).x);
+  const maxY = Math.max(
+    flight.position(Math.min(flight.apexTime, graphEnd)).y,
+    ideal.position(Math.min(ideal.apexTime, idealEnd)).y
+  );
+  const xSpan = Math.max(0.001, maxX || maxY || 10);
+  const ySpan = Math.max(0.001, maxY || maxX * 0.4 || 10);
   baseline = { left: -0.075 * xSpan, right: 1.08 * xSpan, bottom: -0.13 * ySpan, top: 1.16 * ySpan };
   view = { ...baseline };
   hover = null;
   pinned = null;
-  byId("flight-range").value = fmt(flight.range) + " м";
-  byId("flight-peak").value = fmt(flight.peak) + " м";
-  byId("flight-time").value = fmt(flight.duration) + " с";
-  replayButton.disabled = flight.duration === 0;
-  scrubber.disabled = flight.duration === 0;
+  const rangeOutput = byId("flight-range");
+  const peakOutput = byId("flight-peak");
+  const peakIsLimit = flight.apexTime === Infinity;
+  rangeOutput.value = lands ? fmt(flight.range) + " м" : "Нет приземления";
+  rangeOutput.toggleAttribute("data-note", !lands);
+  peakOutput.value = !Number.isFinite(flight.peak) ? "Без предела" :
+    (peakIsLimit ? "Предел " : "") + fmt(flight.peak) + " м";
+  peakOutput.toggleAttribute("data-note", peakIsLimit);
+  byId("flight-time").value = lands ? fmt(flight.duration) + " с" : "∞";
+  byId("preview-window").hidden = !previewOnly;
+  byId("preview-explanation").textContent = lands
+    ? "График показывает первые секунды долгого полёта."
+    : "Тело не достигнет земли. График показывает выбранный интервал.";
+  replayButton.disabled = graphEnd === 0;
+  scrubber.disabled = graphEnd === 0;
   syncControls();
   draw();
 }
@@ -149,6 +173,10 @@ for (const [key, original] of Object.entries(defaults)) {
   const field = byId(key);
   const slider = byId(key + "-range");
   field.addEventListener("input", () => {
+    if (key === "gravity") {
+      const g = field.valueAsNumber;
+      field.setCustomValidity(g > 0 && g < 0.01 ? "Введите 0 или число от 0,01." : "");
+    }
     if (!field.validity.valid || field.value === "") return;
     settings[key] = field.valueAsNumber;
     if (key === "gravity") customGravity = !presets.some((button) => Number(button.dataset.g) === settings.gravity);
@@ -156,7 +184,10 @@ for (const [key, original] of Object.entries(defaults)) {
     rebuild();
   });
   field.addEventListener("change", () => {
-    if (!field.validity.valid || field.value === "") field.value = settings[key] ?? original;
+    if (!field.validity.valid || field.value === "") {
+      field.value = settings[key] ?? original;
+      field.setCustomValidity("");
+    }
   });
   slider?.addEventListener("input", () => {
     settings[key] = slider.valueAsNumber;
@@ -168,6 +199,7 @@ byId("settings-form").addEventListener("submit", (event) => event.preventDefault
 presets.forEach((button) => button.addEventListener("click", () => {
   settings.gravity = Number(button.dataset.g);
   byId("gravity").value = settings.gravity;
+  byId("gravity").setCustomValidity("");
   customGravity = false;
   rebuild();
 }));
@@ -180,9 +212,35 @@ byId("custom-g").addEventListener("click", () => {
 drag.addEventListener("change", rebuild);
 byId("reset").addEventListener("click", () => {
   byId("settings-form").reset();
+  byId("gravity").setCustomValidity("");
   Object.assign(settings, defaults);
   customGravity = false;
   rebuild();
+});
+
+previewDuration.addEventListener("input", () => {
+  if (!previewDuration.validity.valid || previewDuration.value === "") return;
+  previewSeconds = previewDuration.valueAsNumber;
+  rebuild();
+});
+previewDuration.addEventListener("change", () => {
+  if (!previewDuration.validity.valid || previewDuration.value === "") previewDuration.value = previewSeconds;
+});
+
+function setSectionExpanded(toggle, expanded) {
+  const section = byId(toggle.getAttribute("aria-controls"));
+  section.hidden = !expanded;
+  const action = expanded ? "Свернуть" : "Развернуть";
+  toggle.textContent = action;
+  toggle.setAttribute("aria-label", action + " " + toggle.dataset.section);
+  toggle.setAttribute("aria-expanded", String(expanded));
+  if (section === chartBody && !expanded) stopReplay();
+}
+
+const chartToggle = document.querySelector('[aria-controls="chart-body"]');
+document.querySelectorAll(".section-toggle").forEach((toggle) => {
+  setSectionExpanded(toggle, true);
+  toggle.addEventListener("click", () => setSectionExpanded(toggle, toggle.getAttribute("aria-expanded") !== "true"));
 });
 
 function plotArea() {
@@ -308,11 +366,11 @@ function draw() {
     const flown = path.filter(({ t }) => t < replayTime);
     strokePath([...flown, flight.position(replayTime)], area, palette.accent, false);
   }
-  for (const t of [0, flight.duration]) {
+  for (const t of graphEnd === flight.duration ? [0, flight.duration] : [0]) {
     const { x, y } = flight.position(t);
     dot(...project(x, y, area), 3.2, palette.white, palette.accent);
   }
-  const time = replayTime ?? pinned ?? hover ?? flight.apexTime;
+  const time = replayTime ?? pinned ?? hover ?? initialPointTime;
   const point = flight.position(time);
   const [x, y] = drawPoint(point, area);
   ctx.restore();
@@ -322,7 +380,7 @@ function draw() {
   byId("point-y").value = fmt(point.y) + " м";
   byId("point-vector").value = "(" + fmt(point.x) + "; " + fmt(point.y) + ") м";
   byId("point-vector").title = "Длина вектора — " + fmt(Math.hypot(point.x, point.y)) + " м";
-  scrubber.value = flight.duration > 0 ? Math.round((replayTime ?? 0) / flight.duration * 1000) : 0;
+  scrubber.value = graphEnd > 0 ? Math.round((replayTime ?? 0) / graphEnd * 1000) : 0;
   const replayLabel = fmt(replayTime ?? 0) + " с";
   if (scrubber.getAttribute("aria-valuetext") !== replayLabel) {
     scrubber.setAttribute("aria-valuetext", replayLabel);
@@ -448,15 +506,15 @@ byId("unpin").addEventListener("click", () => {
 canvas.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && (document.fullscreenElement === chart || fullscreenDialog.open)) return;
   if (!["Escape", "Enter", " ", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
-  const active = replayTime ?? pinned ?? hover ?? flight.apexTime;
+  const active = replayTime ?? pinned ?? hover ?? initialPointTime;
   stopReplay();
   replayTime = null;
   if (event.key === "Escape") unpin();
   else if (event.key === "Enter" || event.key === " ") pinned = pinned === null ? active : null;
   else if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) {
     const direction = ["ArrowLeft", "ArrowDown"].includes(event.key) ? -1 : 1;
-    const next = event.key === "Home" ? 0 : event.key === "End" ? flight.duration :
-      clamp(active + direction * flight.duration / (event.shiftKey ? 10 : 100), 0, flight.duration);
+    const next = event.key === "Home" ? 0 : event.key === "End" ? graphEnd :
+      clamp(active + direction * graphEnd / (event.shiftKey ? 10 : 100), 0, graphEnd);
     if (pinned === null) hover = next;
     else pinned = next;
   } else return;
@@ -479,6 +537,7 @@ fullscreenToggle.addEventListener("click", async () => {
     return;
   }
 
+  if (chartBody.hidden) setSectionExpanded(chartToggle, true);
   if (document.fullscreenEnabled && typeof chart.requestFullscreen === "function") {
     try {
       await chart.requestFullscreen();
@@ -539,19 +598,19 @@ replayButton.addEventListener("click", () => {
     stopReplay();
     return;
   }
-  if (flight.duration === 0) return;
+  if (graphEnd === 0) return;
 
-  if (replayTime === null || replayTime >= flight.duration) replayTime = 0;
+  if (replayTime === null || replayTime >= graphEnd) replayTime = 0;
   pinned = null;
   hover = null;
   const startTime = replayTime;
-  const rate = flight.duration / clamp(flight.duration, 1.5, 8);
+  const rate = graphEnd / clamp(graphEnd, 1.5, 8);
   const started = performance.now();
   replayButton.textContent = "Пауза";
   function frame(now) {
-    replayTime = Math.min(flight.duration, startTime + (now - started) * rate / 1000);
+    replayTime = Math.min(graphEnd, startTime + (now - started) * rate / 1000);
     draw();
-    if (replayTime < flight.duration) replayFrame = requestAnimationFrame(frame);
+    if (replayTime < graphEnd) replayFrame = requestAnimationFrame(frame);
     else stopReplay();
   }
   draw();
@@ -561,7 +620,7 @@ scrubber.addEventListener("input", () => {
   stopReplay();
   pinned = null;
   hover = null;
-  replayTime = flight.duration * scrubber.valueAsNumber / 1000;
+  replayTime = graphEnd * scrubber.valueAsNumber / 1000;
   draw();
 });
 

@@ -8,9 +8,9 @@
   <meta property="og:description" content="Интерактивный симулятор полёта тела под углом к горизонту.">
   <title>Arcory</title>
   <script src="theme.js?v=6"></script>
-  <link rel="stylesheet" href="style.css?v=12">
-  <script src="physics.js" defer></script>
-  <script src="app.js?v=12" defer></script>
+  <link rel="stylesheet" href="style.css?v=13">
+  <script src="physics.js?v=13" defer></script>
+  <script src="app.js?v=13" defer></script>
 </head>
 <body>
   <div class="page" id="top">
@@ -43,7 +43,10 @@
         <aside class="settings" aria-labelledby="settings-title">
           <header class="section-heading">
             <h2 id="settings-title">Условия запуска</h2>
-            <button id="reset" class="quiet" title="Вернуть начальные параметры"><span aria-hidden="true">↺</span> Сбросить</button>
+            <div class="section-actions">
+              <button id="reset" class="quiet" title="Вернуть начальные параметры"><span aria-hidden="true">↺</span> Сбросить</button>
+              <button type="button" class="section-toggle" aria-expanded="true" aria-controls="settings-form" data-section="условия запуска">Свернуть</button>
+            </div>
           </header>
           <form id="settings-form">
             <div class="control">
@@ -60,13 +63,15 @@
               <input id="height-range" aria-label="Высота, ползунок" type="range" min="0" max="100" step="1" value="4">
             </div>
             <div class="environment">
-              <div class="field-head"><button type="button" class="formula-label" data-formula="gravity">Гравитация <i>g</i></button><div class="number gravity"><input id="gravity" aria-label="Ускорение свободного падения в метрах на секунду в квадрате" type="number" min="0.01" max="10000" step="any" value="9.81"><span>м/с²</span></div></div>
+              <div class="field-head"><button type="button" class="formula-label" data-formula="gravity">Гравитация <i>g</i></button><div class="number gravity"><input id="gravity" aria-describedby="gravity-hint" aria-label="Ускорение свободного падения в метрах на секунду в квадрате" type="number" min="0" max="10000" step="any" value="9.81"><span>м/с²</span></div></div>
               <div class="presets" role="group" aria-label="Выбор гравитации">
                 <button type="button" data-g="9.81" aria-pressed="true">Земля</button>
                 <button type="button" data-g="1.62" aria-pressed="false">Луна</button>
                 <button type="button" data-g="274" aria-pressed="false">Солнце</button>
+                <button type="button" data-g="0" aria-pressed="false" aria-label="Нулевая гравитация" title="Нулевая гравитация">0</button>
                 <button type="button" id="custom-g" aria-pressed="false">Своя</button>
               </div>
+              <p class="angle-hint" id="gravity-hint">Допустимо 0 или от 0,01 до 10 000 м/с².</p>
             </div>
             <div class="drag-section">
               <div class="drag-head">
@@ -91,35 +96,47 @@
                 <button type="button" id="fit" aria-label="Вместить траекторию" title="Вместить траекторию">⤢</button>
               </div>
               <button type="button" id="fullscreen-toggle" class="fullscreen-toggle">На весь экран</button>
+              <button type="button" class="section-toggle" aria-expanded="true" aria-controls="chart-body" data-section="график">Свернуть</button>
             </div>
           </header>
-          <div class="replay" role="group" aria-label="Воспроизведение полёта">
-            <button type="button" class="replay-button" id="replay-button">Воспроизвести</button>
-            <div class="replay-timeline">
-              <label for="flight-scrubber">Время полёта</label>
-              <input id="flight-scrubber" type="range" min="0" max="1000" value="0" aria-valuetext="0 с">
+          <div class="chart-body" id="chart-body">
+            <div id="preview-window" class="preview-window" hidden>
+              <span id="preview-explanation"></span>
+              <label for="preview-duration">Интервал, с <input type="number" id="preview-duration" min="0.1" max="100000" step="any" value="10"></label>
             </div>
-            <span class="replay-time" id="replay-time">0 с</span>
-          </div>
-          <div id="plot" class="plot">
-            <canvas id="canvas" tabindex="0" aria-label="Интерактивный график полёта. Стрелки выбирают точку, Enter закрепляет её, Escape снимает закрепление." aria-describedby="plot-hint"></canvas>
-            <div id="tooltip" class="tooltip" hidden></div>
-          </div>
-          <div class="plot-hint" id="plot-hint"><span>Наведение показывает точку, нажатие закрепляет её. График можно перетаскивать.</span><button id="unpin" type="button" class="quiet" hidden>Снять точку</button></div>
-          <div class="readout" aria-live="off">
-            <div><button class="formula-label" data-formula="time">Время <i>t</i></button><output id="point-time"></output></div>
-            <div><button class="formula-label" data-formula="x">Координата <i>x</i></button><output id="point-x"></output></div>
-            <div><button class="formula-label" data-formula="y">Координата <i>y</i></button><output id="point-y"></output></div>
-            <div><button class="formula-label" data-formula="vector">Радиус-вектор <i class="vector-symbol">r</i></button><output id="point-vector"></output></div>
+            <div class="replay" role="group" aria-label="Воспроизведение полёта">
+              <button type="button" class="replay-button" id="replay-button">Воспроизвести</button>
+              <div class="replay-timeline">
+                <label for="flight-scrubber">Время полёта</label>
+                <input id="flight-scrubber" type="range" min="0" max="1000" value="0" aria-valuetext="0 с">
+              </div>
+              <span class="replay-time" id="replay-time">0 с</span>
+            </div>
+            <div id="plot" class="plot">
+              <canvas id="canvas" tabindex="0" aria-label="Интерактивный график полёта. Стрелки выбирают точку, Enter закрепляет её, Escape снимает закрепление." aria-describedby="plot-hint"></canvas>
+              <div id="tooltip" class="tooltip" hidden></div>
+            </div>
+            <div class="plot-hint" id="plot-hint"><span>Наведение показывает точку, нажатие закрепляет её. График можно перетаскивать.</span><button id="unpin" type="button" class="quiet" hidden>Снять точку</button></div>
+            <div class="readout" aria-live="off">
+              <div><button class="formula-label" data-formula="time">Время <i>t</i></button><output id="point-time"></output></div>
+              <div><button class="formula-label" data-formula="x">Координата <i>x</i></button><output id="point-x"></output></div>
+              <div><button class="formula-label" data-formula="y">Координата <i>y</i></button><output id="point-y"></output></div>
+              <div><button class="formula-label" data-formula="vector">Радиус-вектор <i class="vector-symbol">r</i></button><output id="point-vector"></output></div>
+            </div>
           </div>
         </section>
       </div>
 
       <section class="summary" aria-labelledby="summary-title">
-        <h2 id="summary-title">Итоги полёта</h2>
-        <div><button class="formula-label" data-formula="range">Дальность <i>L</i></button><output id="flight-range"></output></div>
-        <div><button class="formula-label" data-formula="peak">Макс. высота <i>H</i></button><output id="flight-peak"></output></div>
-        <div><button class="formula-label" data-formula="duration">Время полёта <i>T</i></button><output id="flight-time"></output></div>
+        <header class="section-heading">
+          <h2 id="summary-title">Итоги полёта</h2>
+          <button type="button" class="section-toggle" aria-expanded="true" aria-controls="summary-body" data-section="итоги">Свернуть</button>
+        </header>
+        <div class="summary-body" id="summary-body">
+          <div><button class="formula-label" data-formula="range">Дальность <i>L</i></button><output id="flight-range"></output></div>
+          <div><button class="formula-label" data-formula="peak">Макс. высота <i>H</i></button><output id="flight-peak"></output></div>
+          <div><button class="formula-label" data-formula="duration">Время полёта <i>T</i></button><output id="flight-time"></output></div>
+        </div>
       </section>
     </main>
     <footer>
