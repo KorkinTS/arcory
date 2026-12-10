@@ -8,21 +8,25 @@
   <meta property="og:description" content="Интерактивный симулятор полёта тела под углом к горизонту.">
   <title>Arcory</title>
   <script src="theme.js?v=6"></script>
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
   <script src="physics.js" defer></script>
   <script src="app.js?v=7" defer></script>
 </head>
 <body>
-  <div class="page">
+  <div class="page" id="top">
     <header class="masthead">
       <div class="wordmark">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M3 3v18h18M5 17C9 4 16 4 21 16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
           <circle cx="15" cy="8" r="2.1" fill="currentColor"/>
         </svg>
-        <span>Механика движения</span>
+        <span lang="en">Arcory</span>
       </div>
       <div class="header-actions">
+        <nav class="section-nav" aria-label="Разделы Arcory">
+          <a href="#settings-title">Симулятор</a>
+          <a href="#summary-title">Итоги</a>
+        </nav>
         <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Включить тёмную тему">Тёмная тема</button>
         <button class="model-link" data-formula="model">О модели</button>
       </div>
@@ -115,7 +119,10 @@
         <div><button class="formula-label" data-formula="duration">Время полёта <i>T</i></button><output id="flight-time"></output></div>
       </section>
     </main>
-    <footer>Нажмите на название величины, чтобы открыть формулу.</footer>
+    <footer>
+      <span>Нажмите на название величины, чтобы открыть формулу.</span>
+      <a href="#top">Наверх</a>
+    </footer>
   </div>
 
   <dialog id="formula-dialog" aria-labelledby="formula-title">
