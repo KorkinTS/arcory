@@ -534,7 +534,7 @@ function updateThemeButton() {
   themeToggle.textContent = dark ? "Светлая тема" : "Тёмная тема";
   themeToggle.setAttribute("aria-label", dark ? "Включить светлую тему" : "Включить тёмную тему");
 }
-themeToggle.addEventListener("click", () => {
+function switchTheme() {
   const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = theme;
   try {
@@ -545,5 +545,13 @@ themeToggle.addEventListener("click", () => {
   updateThemeButton();
   palette = readPalette();
   draw();
+}
+themeToggle.addEventListener("click", () => {
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reducedMotion && typeof document.startViewTransition === "function") {
+    document.startViewTransition(switchTheme);
+    return;
+  }
+  switchTheme();
 });
 updateThemeButton();
