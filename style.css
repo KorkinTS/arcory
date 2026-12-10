@@ -69,8 +69,8 @@ button { cursor: pointer; }
   background-image: linear-gradient(rgb(8 9 8 / 45%), rgb(8 9 8 / 45%)), url("agenda-background.jpg");
 }
 [data-theme="dark"] .masthead, [data-theme="dark"] .intro { color: var(--ink); }
-[data-theme="dark"] .theme-toggle, [data-theme="dark"] .intro-link { background: #f4f3ee; color: #11110f; }
-[data-theme="dark"] .theme-toggle:hover, [data-theme="dark"] .intro-link:hover { background: #fff; }
+[data-theme="dark"] .theme-toggle { background: #f4f3ee; color: #11110f; }
+[data-theme="dark"] .theme-toggle:hover { background: #fff; }
 
 .masthead, .wordmark, .header-actions, .section-nav, .section-heading, .chart-header, .field-head, .drag-head, .dialog-head, footer {
   display: flex;
@@ -88,7 +88,7 @@ button { cursor: pointer; }
 .section-nav a:hover, .model-link:hover, footer a:hover { text-decoration: underline; }
 .masthead :focus-visible, .intro :focus-visible { outline-color: #fff; }
 .model-link, .quiet, .formula-label { padding: 0; border: 0; background: transparent; }
-.theme-toggle, .intro-link, .replay-button {
+.theme-toggle, .replay-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -98,9 +98,9 @@ button { cursor: pointer; }
   text-decoration: none;
   font-weight: 700;
 }
-.theme-toggle, .intro-link { background: #f2f0e9; color: #1b1b19; }
+.theme-toggle { background: #f2f0e9; color: #1b1b19; }
 .theme-toggle { font-size: 13px; white-space: nowrap; }
-.theme-toggle:hover, .intro-link:hover { background: #fff; }
+.theme-toggle:hover { background: #fff; }
 .intro {
   display: grid;
   align-content: center;
@@ -111,7 +111,6 @@ button { cursor: pointer; }
 }
 .intro h1 { font-size: clamp(58px, 9.5vw, 116px); line-height: .98; letter-spacing: -.05em; }
 .intro p { margin-top: 14px; font-size: clamp(15px, 2.2vw, 20px); }
-.intro-link { margin-top: 24px; }
 
 .workspace {
   display: grid;
@@ -365,10 +364,9 @@ dialog::backdrop { background: rgb(16 15 13 / 72%); }
     from { opacity: 0; }
     to { opacity: 1; }
   }
-  .intro h1, .intro p, .intro-link { animation: intro-in 360ms ease-out both; }
+  .intro h1, .intro p { animation: intro-in 360ms ease-out both; }
   .intro p { animation-delay: 50ms; }
-  .intro-link { animation-delay: 90ms; }
-  .theme-toggle, .intro-link, .replay-button { transition: background-color 140ms ease, opacity 140ms ease; }
+  .theme-toggle, .replay-button { transition: background-color 140ms ease, opacity 140ms ease; }
   @keyframes intro-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
 }
 
