@@ -15,7 +15,11 @@ const fmt = (value) => Math.abs(value) >= 1e6 || (value !== 0 && Math.abs(value)
   ? scientific.format(value)
   : decimal.format(value);
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-let palette = {};
+const replayButton = byId("replay-button");
+const scrubber = byId("flight-scrubber");
+let replayTime = null;
+let replayFrame = null;
+let palette = readPalette();
 let flight, path, comparison, baseline, view, pointer;
 let pinned = null;
 let hover = null;
@@ -28,7 +32,7 @@ const formulas = {
   model: ["Модель полёта",
     "Тело движется в вертикальной плоскости. Начало координат находится на земле под точкой запуска, а ось y направлена вверх. Полёт заканчивается при касании земли. Масштабы осей подбираются независимо.",
     "Ускорение g постоянно. Пресеты меняют только g. Если выбрано сопротивление воздуха, к ускорению добавляется член −kv⃗ независимо от выбранного пресета."],
-  angle: ["Угол запуска α", "Угол начальной скорости к горизонтали. Отрицательные значения направляют тело вниз.",
+  angle: ["Угол запуска α", "Угол начальной скорости к горизонтали. Отрицательный угол отсчитывается вниз от горизонтали. Тогда при ненулевой начальной скорости vᵧ₀ = v₀ sin α < 0: высота начинает уменьшаться сразу. Если тело стартует с земли под отрицательным углом, время полёта равно нулю.",
     ["α = atan2(vᵧ₀, vₓ₀)"], ["α (рад) = α (°) · π / 180"]],
   speed: ["Начальная скорость v₀", "Модуль скорости в момент запуска.",
     ["vₓ₀ = v₀ cos α,  vᵧ₀ = v₀ sin α"], ["v₀ = √(vₓ₀² + vᵧ₀²)"]],
@@ -114,6 +118,8 @@ function syncControls() {
 }
 
 function rebuild() {
+  stopReplay();
+  replayTime = null;
   const k = drag.checked ? settings.coefficient : 0;
   flight = solveFlight({ ...settings, coefficient: k });
   path = samples(flight, k);
@@ -130,6 +136,8 @@ function rebuild() {
   byId("flight-range").value = fmt(flight.range) + " м";
   byId("flight-peak").value = fmt(flight.peak) + " м";
   byId("flight-time").value = fmt(flight.duration) + " с";
+  replayButton.disabled = flight.duration === 0;
+  scrubber.disabled = flight.duration === 0;
   syncControls();
   draw();
 }
@@ -269,15 +277,18 @@ function drawPoint(point, area) {
   dot(x, y, 4.3, palette.vector, palette.white);
   return [x, y];
 }
+function readPalette() {
+  const style = getComputedStyle(document.documentElement);
+  return Object.fromEntries(
+    ["accent", "vector", "muted", "axis", "grid", "line", "guide", "white", "comparison"]
+      .map((name) => [name, style.getPropertyValue("--" + name).trim()])
+  );
+}
+
 function draw() {
   if (!flight || width < 85 || height < 80) return;
   ctx.setTransform(density, 0, 0, density, 0, 0);
   ctx.clearRect(0, 0, width, height);
-  const style = getComputedStyle(document.documentElement);
-  palette = Object.fromEntries(
-    ["accent", "vector", "muted", "axis", "grid", "line", "guide", "white", "comparison"]
-      .map((name) => [name, style.getPropertyValue("--" + name).trim()])
-  );
   const area = plotArea();
   drawGrid(area);
   ctx.save();
@@ -285,12 +296,20 @@ function draw() {
   ctx.rect(area.x, area.y, area.w, area.h);
   ctx.clip();
   if (comparison) strokePath(comparison, area, palette.comparison, true);
-  strokePath(path, area, palette.accent, false);
+  if (replayTime === null) {
+    strokePath(path, area, palette.accent, false);
+  } else {
+    ctx.globalAlpha = 0.3;
+    strokePath(path, area, palette.accent, false);
+    ctx.globalAlpha = 1;
+    const flown = path.filter(({ t }) => t < replayTime);
+    strokePath([...flown, flight.position(replayTime)], area, palette.accent, false);
+  }
   for (const t of [0, flight.duration]) {
     const { x, y } = flight.position(t);
     dot(...project(x, y, area), 3.2, palette.white, palette.accent);
   }
-  const time = pinned ?? hover ?? flight.apexTime;
+  const time = replayTime ?? pinned ?? hover ?? flight.apexTime;
   const point = flight.position(time);
   const [x, y] = drawPoint(point, area);
   ctx.restore();
@@ -300,6 +319,12 @@ function draw() {
   byId("point-y").value = fmt(point.y) + " м";
   byId("point-vector").value = "(" + fmt(point.x) + "; " + fmt(point.y) + ") м";
   byId("point-vector").title = "Длина вектора — " + fmt(Math.hypot(point.x, point.y)) + " м";
+  scrubber.value = flight.duration > 0 ? Math.round((replayTime ?? 0) / flight.duration * 1000) : 0;
+  const replayLabel = fmt(replayTime ?? 0) + " с";
+  if (scrubber.getAttribute("aria-valuetext") !== replayLabel) {
+    scrubber.setAttribute("aria-valuetext", replayLabel);
+    byId("replay-time").textContent = replayLabel;
+  }
   byId("unpin").hidden = pinned === null;
   tooltip.hidden = (pinned === null && hover === null) || x < area.x || y < area.y ||
     x > area.x + area.w || y > area.y + area.h;
@@ -373,7 +398,7 @@ canvas.addEventListener("pointermove", (event) => {
       hover = null;
       draw();
     }
-  } else if (pinned === null && event.pointerType !== "touch") {
+  } else if (replayTime === null && pinned === null && event.pointerType !== "touch") {
     const next = nearest(x, y, 24);
     if (hover !== next) {
       hover = next;
@@ -390,6 +415,8 @@ canvas.addEventListener("pointerdown", (event) => {
 canvas.addEventListener("pointerup", (event) => {
   if (pointer?.id !== event.pointerId) return;
   if (!pointer.moved) {
+    stopReplay();
+    replayTime = null;
     pinned = nearest(...canvasPoint(event), event.pointerType === "touch" ? 40 : 27);
     hover = null;
   }
@@ -416,7 +443,10 @@ byId("unpin").addEventListener("click", () => {
   unpin();
 });
 canvas.addEventListener("keydown", (event) => {
-  const active = pinned ?? hover ?? flight.apexTime;
+  if (!["Escape", "Enter", " ", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
+  const active = replayTime ?? pinned ?? hover ?? flight.apexTime;
+  stopReplay();
+  replayTime = null;
   if (event.key === "Escape") unpin();
   else if (event.key === "Enter" || event.key === " ") pinned = pinned === null ? active : null;
   else if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) {
@@ -458,6 +488,43 @@ canvas.addEventListener("wheel", (event) => {
   zoom(event.deltaY > 0 ? 1.15 : 1 / 1.15, clamp((x - area.x) / area.w, 0, 1), clamp((y - area.y) / area.h, 0, 1));
 }, { passive: false });
 
+function stopReplay() {
+  if (replayFrame !== null) cancelAnimationFrame(replayFrame);
+  replayFrame = null;
+  replayButton.textContent = "Воспроизвести";
+}
+
+replayButton.addEventListener("click", () => {
+  if (replayFrame !== null) {
+    stopReplay();
+    return;
+  }
+  if (flight.duration === 0) return;
+
+  if (replayTime === null || replayTime >= flight.duration) replayTime = 0;
+  pinned = null;
+  hover = null;
+  const startTime = replayTime;
+  const rate = flight.duration / clamp(flight.duration, 1.5, 8);
+  const started = performance.now();
+  replayButton.textContent = "Пауза";
+  function frame(now) {
+    replayTime = Math.min(flight.duration, startTime + (now - started) * rate / 1000);
+    draw();
+    if (replayTime < flight.duration) replayFrame = requestAnimationFrame(frame);
+    else stopReplay();
+  }
+  draw();
+  replayFrame = requestAnimationFrame(frame);
+});
+scrubber.addEventListener("input", () => {
+  stopReplay();
+  pinned = null;
+  hover = null;
+  replayTime = flight.duration * scrubber.valueAsNumber / 1000;
+  draw();
+});
+
 rebuild();
 
 
@@ -476,6 +543,7 @@ themeToggle.addEventListener("click", () => {
     // Switching themes remains available without persistent storage.
   }
   updateThemeButton();
+  palette = readPalette();
   draw();
 });
 updateThemeButton();

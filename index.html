@@ -8,9 +8,9 @@
   <meta property="og:description" content="Интерактивный симулятор полёта тела под углом к горизонту.">
   <title>Arcory</title>
   <script src="theme.js?v=6"></script>
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=7">
   <script src="physics.js" defer></script>
-  <script src="app.js?v=6" defer></script>
+  <script src="app.js?v=7" defer></script>
 </head>
 <body>
   <div class="page">
@@ -32,6 +32,7 @@
       <section class="intro">
         <h1 lang="en">Arcory</h1>
         <p>Как угол, скорость и гравитация меняют полёт тела</p>
+        <a class="intro-link" href="#settings-title">К симулятору</a>
       </section>
 
       <div class="workspace">
@@ -42,8 +43,9 @@
           </header>
           <form id="settings-form">
             <div class="control">
-              <div class="field-head"><button type="button" class="formula-label" data-formula="angle">Угол <i>α</i></button><div class="number"><input id="angle" aria-label="Угол в градусах" type="number" min="-90" max="90" step="any" value="45"><span>°</span></div></div>
-              <input id="angle-range" aria-label="Угол, ползунок" type="range" min="-90" max="90" step="1" value="45">
+              <div class="field-head"><button type="button" class="formula-label" data-formula="angle">Угол <i>α</i></button><div class="number"><input id="angle" aria-describedby="angle-hint" aria-label="Угол в градусах" type="number" min="-90" max="90" step="any" value="45"><span>°</span></div></div>
+              <p class="angle-hint" id="angle-hint">Угол ниже 0° направляет начальную скорость вниз.</p>
+              <input id="angle-range" aria-describedby="angle-hint" aria-label="Угол, ползунок" type="range" min="-90" max="90" step="1" value="45">
             </div>
             <div class="control">
               <div class="field-head"><button type="button" class="formula-label" data-formula="speed">Начальная скорость <i>v₀</i></button><div class="number"><input id="speed" aria-label="Начальная скорость в метрах в секунду" type="number" min="0" max="10000" step="any" value="24"><span>м/с</span></div></div>
@@ -84,12 +86,20 @@
               <button type="button" id="fit" aria-label="Вместить траекторию" title="Вместить траекторию">⤢</button>
             </div>
           </header>
+          <div class="replay" role="group" aria-label="Воспроизведение полёта">
+            <button type="button" class="replay-button" id="replay-button">Воспроизвести</button>
+            <div class="replay-timeline">
+              <label for="flight-scrubber">Время полёта</label>
+              <input id="flight-scrubber" type="range" min="0" max="1000" value="0" aria-valuetext="0 с">
+            </div>
+            <span class="replay-time" id="replay-time">0 с</span>
+          </div>
           <div id="plot" class="plot">
             <canvas id="canvas" tabindex="0" aria-label="Интерактивный график полёта. Стрелки выбирают точку, Enter закрепляет её, Escape снимает закрепление." aria-describedby="plot-hint"></canvas>
             <div id="tooltip" class="tooltip" hidden></div>
           </div>
           <div class="plot-hint" id="plot-hint"><span>Наведение показывает точку, нажатие закрепляет её. График можно перетаскивать.</span><button id="unpin" type="button" class="quiet" hidden>Снять точку</button></div>
-          <div class="readout">
+          <div class="readout" aria-live="off">
             <div><button class="formula-label" data-formula="time">Время <i>t</i></button><output id="point-time"></output></div>
             <div><button class="formula-label" data-formula="x">Координата <i>x</i></button><output id="point-x"></output></div>
             <div><button class="formula-label" data-formula="y">Координата <i>y</i></button><output id="point-y"></output></div>
