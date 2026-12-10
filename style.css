@@ -179,6 +179,26 @@ input[type=range] { display: block; width: 100%; margin: 9px 0 0; }
 .chart-actions, .tools { display: flex; align-items: center; gap: 4px; }
 .chart-actions { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .tools button { width: 36px; height: 36px; border-color: rgb(255 255 255 / 55%); font-size: 18px; }
+.zoom-value {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  padding-inline: 5px;
+  border: 1px solid rgb(255 255 255 / 55%);
+  font: 12px/1 var(--mono);
+  white-space: nowrap;
+}
+.zoom-value input {
+  width: 6.5ch;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  appearance: textfield;
+  text-align: right;
+}
+.zoom-value input::-webkit-inner-spin-button, .zoom-value input::-webkit-outer-spin-button { appearance: none; }
 .tools button:hover, .fullscreen-toggle:hover, .section-toggle:hover { background: rgb(255 255 255 / 18%); }
 .fullscreen-toggle, .section-toggle {
   min-height: 36px;
@@ -188,6 +208,7 @@ input[type=range] { display: block; width: 100%; margin: 9px 0 0; }
   white-space: nowrap;
   font-size: 13px;
 }
+.fullscreen-toggle { width: 36px; padding: 0; font-size: 19px; }
 .chart:fullscreen, #chart-fullscreen .chart {
   display: flex;
   flex-direction: column;

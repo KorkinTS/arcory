@@ -7,6 +7,8 @@ const canvas = byId("canvas");
 const chart = byId("chart");
 const fullscreenDialog = byId("chart-fullscreen");
 const fullscreenToggle = byId("fullscreen-toggle");
+const zoomLevel = byId("zoom-level");
+let zoomEdited = false;
 const chartBody = byId("chart-body");
 const previewDuration = byId("preview-duration");
 const ctx = canvas.getContext("2d");
@@ -148,6 +150,7 @@ function rebuild() {
   const ySpan = Math.max(0.001, maxY || maxX * 0.4 || 10);
   baseline = { left: -0.075 * xSpan, right: 1.08 * xSpan, bottom: -0.13 * ySpan, top: 1.16 * ySpan };
   view = { ...baseline };
+  syncZoomLevel();
   hover = null;
   pinned = null;
   const rangeOutput = byId("flight-range");
@@ -524,7 +527,9 @@ canvas.addEventListener("keydown", (event) => {
 
 function updateFullscreenButton() {
   const expanded = document.fullscreenElement === chart || fullscreenDialog.open;
-  fullscreenToggle.textContent = expanded ? "Свернуть график" : "На весь экран";
+  const action = expanded ? "Свернуть график" : "На весь экран";
+  fullscreenToggle.setAttribute("aria-label", action);
+  fullscreenToggle.title = action;
 }
 
 fullscreenToggle.addEventListener("click", async () => {
@@ -559,10 +564,20 @@ fullscreenDialog.addEventListener("close", () => {
   fullscreenToggle.focus({ preventScroll: true });
 });
 
+function currentZoom() {
+  return 100 * (baseline.right - baseline.left) / (view.right - view.left);
+}
+
+function syncZoomLevel() {
+  zoomEdited = false;
+  zoomLevel.value = Math.round(currentZoom() * 10) / 10;
+}
+
 function zoom(factor, x = 0.5, y = 0.5) {
   const span = view.right - view.left;
-  const relative = span / (baseline.right - baseline.left);
-  factor = clamp(relative * factor, 0.025, 24) / relative;
+  const scale = currentZoom();
+  const next = clamp(scale / factor, Number(zoomLevel.min), Number(zoomLevel.max));
+  factor = scale / next;
   const anchorX = view.left + span * x;
   const anchorY = view.top + (view.bottom - view.top) * y;
   view = {
@@ -571,13 +586,24 @@ function zoom(factor, x = 0.5, y = 0.5) {
     top: anchorY + (view.top - anchorY) * factor,
     bottom: anchorY + (view.bottom - anchorY) * factor,
   };
+  syncZoomLevel();
   draw();
 }
 byId("zoom-in").addEventListener("click", () => zoom(1 / 1.35));
 byId("zoom-out").addEventListener("click", () => zoom(1.35));
-byId("fit").addEventListener("click", () => {
-  view = { ...baseline };
-  draw();
+function applyZoomLevel() {
+  if (!zoomEdited) return;
+  const scale = zoomLevel.valueAsNumber;
+  if (Number.isFinite(scale)) zoom(currentZoom() / clamp(scale, Number(zoomLevel.min), Number(zoomLevel.max)));
+  else syncZoomLevel();
+}
+zoomLevel.addEventListener("input", () => { zoomEdited = true; });
+zoomLevel.addEventListener("change", applyZoomLevel);
+zoomLevel.addEventListener("blur", applyZoomLevel);
+zoomLevel.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter") return;
+  event.preventDefault();
+  applyZoomLevel();
 });
 canvas.addEventListener("wheel", (event) => {
   if (!event.ctrlKey && !event.metaKey) return;

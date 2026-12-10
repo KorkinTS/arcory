@@ -8,9 +8,9 @@
   <meta property="og:description" content="Интерактивный симулятор полёта тела под углом к горизонту.">
   <title>Arcory</title>
   <script src="theme.js?v=6"></script>
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
   <script src="physics.js?v=13" defer></script>
-  <script src="app.js?v=13" defer></script>
+  <script src="app.js?v=14" defer></script>
 </head>
 <body>
   <div class="page" id="top">
@@ -92,10 +92,13 @@
             <div class="chart-actions">
               <div class="tools" role="group" aria-label="Масштаб графика">
                 <button type="button" id="zoom-out" aria-label="Уменьшить масштаб" title="Уменьшить масштаб">−</button>
+                <label class="zoom-value">
+                  <input type="number" id="zoom-level" aria-label="Масштаб графика в процентах" min="5" max="4000" step="any" value="100" inputmode="decimal">
+                  <span aria-hidden="true">%</span>
+                </label>
                 <button type="button" id="zoom-in" aria-label="Увеличить масштаб" title="Увеличить масштаб">+</button>
-                <button type="button" id="fit" aria-label="Вместить траекторию" title="Вместить траекторию">⤢</button>
               </div>
-              <button type="button" id="fullscreen-toggle" class="fullscreen-toggle">На весь экран</button>
+              <button type="button" id="fullscreen-toggle" class="fullscreen-toggle" aria-label="На весь экран" title="На весь экран"><span aria-hidden="true">⤢</span></button>
               <button type="button" class="section-toggle" aria-expanded="true" aria-controls="chart-body" data-section="график">Свернуть</button>
             </div>
           </header>
